@@ -11,6 +11,17 @@ How to run the platform day to day: deploying, scheduled jobs, engine health and
 | Mobile | Expo dev server | EAS build → Play Store (docs/RELEASE.md) |
 | VROOM (optional) | — | Docker on your VPS; set `VROOM_URL` (D-067) |
 
+**Demo / pilot project (free plan):** `tiffin-os`, ref `kefxmetmsfxlsvxqvscy`, region `ap-south-1`,
+URL `https://kefxmetmsfxlsvxqvscy.supabase.co` (created 2026-11-19, in the same Supabase organization
+as the unrelated campaign-os project, which it never touches). All migrations are applied and recorded
+in `supabase_migrations.schema_migrations`, so `scripts/deploy.sh` treats them as done. Vault has
+`phone_encryption_key`, `phone_hash_key` (copy both to the password manager from Dashboard → Vault),
+`functions_base_url` and `service_role_key`; `public_web_url` waits for a hosted web app. Phone login is
+on with two test numbers (OTP `123456`, valid until 2027-01-31): 90000 00001 owns "Demo Tiffin Kitchen"
+(5 sample customers, numbers 90000 002xx) and 90000 00003 is invited as its rider. No SMS provider and
+no Edge Functions yet. Before real vendors use it: add Twilio in the dashboard, give the test numbers
+random codes or remove them (D-114, docs/LOGIN.md), and move to the Pro plan.
+
 ## Deploying a change
 
 Always through `scripts/deploy.sh` (vendor-first wave 3). It pushes migrations, deploys Edge Functions from an explicit allowlist and checks secrets and Vault first. It never runs `supabase config push`, `db reset`, `db push --include-seed` or anything else that would plant the local `config.toml` (test OTP logins, dummy SMS) or `seed.sql` (dev Vault keys, demo service key, test users) on a hosted project.
