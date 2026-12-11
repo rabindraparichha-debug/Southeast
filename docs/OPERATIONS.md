@@ -21,6 +21,9 @@ on with two test numbers (OTP `123456`, valid until 2027-01-31): 90000 00001 own
 (5 sample customers, numbers 90000 002xx) and 90000 00003 is invited as its rider. No SMS provider and
 no Edge Functions yet. Before real vendors use it: add Twilio in the dashboard, give the test numbers
 random codes or remove them (D-114, docs/LOGIN.md), and move to the Pro plan.
+The `preview` and `production` build profiles in `apps/mobile/eas.json` carry this project's URL and
+public anon key (public by design: they ship inside every app, and RLS guards the data), so store builds
+no longer depend on EAS environment variables. Change them there when the app moves to another project.
 
 ## Deploying a change
 
