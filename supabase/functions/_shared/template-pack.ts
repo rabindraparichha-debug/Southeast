@@ -44,6 +44,7 @@ export const TEMPLATE_SAMPLES: Record<string, { audience: Audience; payload: Pay
   vendor_welcome: { audience: 'platform', payload: { name: 'Sunita', url: 'https://app.example.in/login' } },
   vendor_nudge: { audience: 'platform', payload: { name: 'Sunita', next_step: 'plans', url: 'https://app.example.in/plans' } },
   new_platform_customer: { audience: 'owner', payload: { customer_name: 'Asha Das', area: 'Patia', plan_name: 'Veg Lunch', trial_meals: 2 } },
+  own_link_customer: { audience: 'owner', payload: { customer_id: 'c1', customer_name: 'Asha Das', area: 'Patia', plan_name: 'Veg Lunch', trial_meals: 2 } },
   referral_customer: { audience: 'owner', payload: { customer_name: 'Priya Nayak', area: 'Patia', referrer_name: 'Asha Das', plan_name: 'Veg Lunch', trial_meals: 2, start_date: '2026-11-17' } },
   referral_existing: { audience: 'owner', payload: { customer_name: 'Priya Nayak', referrer_name: 'Asha Das', plan_name: 'Veg Lunch', start_date: '2026-11-17', existing_name: 'Priya N' } },
   owner_daily_summary: { audience: 'owner', payload: { service_date: '2026-11-17', lunch: { total_meals: 64 }, dinner: { total_meals: 31 }, collections_paise: 350000, low_stock: ['Toor dal', 'Mustard oil'] } },

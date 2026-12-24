@@ -74,8 +74,9 @@ export function posterLinkPath(code: string): string {
 }
 
 /**
- * Campaign of a lead that came through a kitchen's own share link (`/k/<slug>?via=own`): kept on the
- * lead so the fair-attribution rule (D-190) can be applied to it later. leads.campaign holds 60.
+ * Campaign of a lead that came through a kitchen's own share link (`/k/<slug>?via=own`). The server
+ * reads it back with `private.own_link_kitchen` (same 60-character cut): a customer who starts a trial
+ * with that kitchen from there is the kitchen's own customer, never the platform's (D-190).
  */
 export function ownCampaign(slug: string): string {
   return `own-${slug}`.slice(0, 60);

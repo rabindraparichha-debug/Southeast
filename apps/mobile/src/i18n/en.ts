@@ -1111,6 +1111,7 @@ export const en = {
   'share.title': 'Share your kitchen',
   'share.cardHint': 'Your page link, QR code, poster and Google reviews',
   'share.help': 'Customers who scan this or open the link see your menu, prices and reviews, and can start a trial.',
+  'share.own': 'Whoever starts a trial through this link or your poster is your own customer: the platform takes no commission on them.',
   'share.notListed': 'Your kitchen page goes live once our team has checked your FSSAI certificate and listed your kitchen.',
   'share.marketplaceOff': 'Public kitchen pages are not switched on yet. We will tell you when they are.',
   'share.noWeb': 'This app build has no website address (EXPO_PUBLIC_WEB_URL), so there is no link to share yet.',

@@ -2438,6 +2438,7 @@ export type Database = {
           matched_at: string | null;
           name: string | null;
           notes: string | null;
+          own_kitchen_id: string | null;
           phone_enc: string | null;
           phone_hash: string | null;
           phone_last4: string | null;
@@ -2481,6 +2482,7 @@ export type Database = {
           matched_at?: string | null;
           name?: string | null;
           notes?: string | null;
+          own_kitchen_id?: string | null;
           phone_enc?: string | null;
           phone_hash?: string | null;
           phone_last4?: string | null;
@@ -2523,6 +2525,7 @@ export type Database = {
           matched_at?: string | null;
           name?: string | null;
           notes?: string | null;
+          own_kitchen_id?: string | null;
           phone_enc?: string | null;
           phone_hash?: string | null;
           phone_last4?: string | null;
@@ -2567,6 +2570,13 @@ export type Database = {
             columns: ['customer_id'];
             isOneToOne: false;
             referencedRelation: 'customers_v';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'leads_own_kitchen_id_fkey';
+            columns: ['own_kitchen_id'];
+            isOneToOne: false;
+            referencedRelation: 'kitchens';
             referencedColumns: ['id'];
           },
         ];

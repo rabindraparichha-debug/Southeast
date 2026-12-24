@@ -64,9 +64,11 @@ const DIETS: { value: DietType; label: string }[] = [
 type Props = {
   areas: string[]; source: LeadSource; campaign: string | null; initialArea: string; kitchenSlug: string | null; gclid?: string | null;
   turnstileSiteKey?: string | null;
+  /** Came through the kitchen's own link (D-190): that kitchen only, whenever it can take the order. */
+  own?: boolean;
 };
 
-export function FindClient({ areas, source, campaign, initialArea, kitchenSlug, gclid, turnstileSiteKey }: Props) {
+export function FindClient({ areas, source, campaign, initialArea, kitchenSlug, gclid, turnstileSiteKey, own = false }: Props) {
   const raw = useSyncExternalStore(store.subscribe, store.get, () => null);
   const saved = useMemo<Saved | null>(() => {
     if (!raw) return null;
@@ -79,12 +81,12 @@ export function FindClient({ areas, source, campaign, initialArea, kitchenSlug, 
 
   if (saved?.choice) return <Chosen saved={saved} />;
   if (saved?.sent) return <ConfirmSent saved={saved} />;
-  if (saved) return <Shortlist saved={saved} kitchenSlug={kitchenSlug} />;
+  if (saved) return <Shortlist saved={saved} kitchenSlug={kitchenSlug} own={own} />;
   return <LeadForm areas={areas} source={source} campaign={campaign} initialArea={initialArea} kitchenSlug={kitchenSlug} gclid={gclid}
-    turnstileSiteKey={turnstileSiteKey} />;
+    turnstileSiteKey={turnstileSiteKey} own={own} />;
 }
 
-function LeadForm({ areas, source, campaign, initialArea, kitchenSlug, gclid, turnstileSiteKey = null }: Props) {
+function LeadForm({ areas, source, campaign, initialArea, kitchenSlug, gclid, turnstileSiteKey = null, own = false }: Props) {
   const tomorrow = addDays(istDate(), 1);
   const knownArea = areas.find((a) => a.toLowerCase() === initialArea.toLowerCase()) ?? '';
   const [f, setF] = useState({
@@ -159,7 +161,11 @@ function LeadForm({ areas, source, campaign, initialArea, kitchenSlug, gclid, tu
       <p className="mt-1 text-sm text-ink-500">
         Tell us where and when. We show you 2–3 FSSAI-registered kitchens nearby that have space. Start with a small paid trial.
       </p>
-      {kitchenSlug && <p className="mt-2 text-sm text-brand-700">We’ll check whether this kitchen delivers to you, and show you others nearby too.</p>}
+      {kitchenSlug && (
+        <p className="mt-2 text-sm text-brand-700">
+          {own ? 'We’ll check whether this kitchen delivers to you.' : 'We’ll check whether this kitchen delivers to you, and show you others nearby too.'}
+        </p>
+      )}
       <form onSubmit={submit} className="mt-5 space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-ink-100">
         <Field label="Your name">
           <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" maxLength={80} required />
@@ -237,13 +243,18 @@ function Segmented<T extends string>({ name, value, options, onChange }: { name:
   );
 }
 
-function Shortlist({ saved, kitchenSlug }: { saved: Saved; kitchenSlug: string | null }) {
+function Shortlist({ saved, kitchenSlug, own }: { saved: Saved; kitchenSlug: string | null; own: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   // A lead that already picked a kitchen gets its stored matches back without kitchen details.
   const valid = saved.result.kitchens.filter((k) => k.name && k.slug && k.trial_meals);
-  const kitchens = [...valid].sort((a, b) => Number(b.slug === kitchenSlug) - Number(a.slug === kitchenSlug));
-  const askedMissing = kitchenSlug && kitchens.length > 0 && !kitchens.some((k) => k.slug === kitchenSlug);
+  const sorted = [...valid].sort((a, b) => Number(b.slug === kitchenSlug) - Number(a.slug === kitchenSlug));
+  const asked = sorted.find((k) => k.slug === kitchenSlug);
+  const askedMissing = kitchenSlug && sorted.length > 0 && !asked;
+  // A kitchen's own link (D-190): when that kitchen can take the order, it is the only one shown (the
+  // server always puts it in the shortlist). When it cannot, the visitor sees the kitchens nearby.
+  const ownOnly = own && asked ? asked : null;
+  const kitchens = ownOnly ? [ownOnly] : sorted;
 
   // Picking sends a confirmation link to the phone on WhatsApp; the booking and payment continue
   // from that link, so the page never says whether a number already belongs to a kitchen (D-183).
@@ -286,8 +297,17 @@ function Shortlist({ saved, kitchenSlug }: { saved: Saved; kitchenSlug: string |
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-xl font-semibold text-ink-900">Kitchens near {saved.result.area ?? 'you'} with space</h1>
-      <p className="mt-1 text-sm text-ink-500">Pick one to start a short paid trial. You can switch after the trial.</p>
+      {ownOnly ? (
+        <>
+          <h1 className="text-xl font-semibold text-ink-900">{ownOnly.name} delivers to you</h1>
+          <p className="mt-1 text-sm text-ink-500">Start with a short paid trial.</p>
+        </>
+      ) : (
+        <>
+          <h1 className="text-xl font-semibold text-ink-900">Kitchens near {saved.result.area ?? 'you'} with space</h1>
+          <p className="mt-1 text-sm text-ink-500">Pick one to start a short paid trial. You can switch after the trial.</p>
+        </>
+      )}
       {askedMissing && <Alert tone="amber">The kitchen you looked at can’t take your order (area, meal times or space). Here are others nearby.</Alert>}
       <div className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
         <strong>Before you pay:</strong> {TERMS} You pay the kitchen directly; we never hold your money.

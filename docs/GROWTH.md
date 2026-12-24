@@ -132,10 +132,11 @@ through us.
 - Recruit from the kitchens named in section 2. The pitch: free software for customers, payments and
   riders; extra customers from the platform; no commission ever on the kitchen's own customers.
 - "Demand gaps" (Admin → Funnel) shows where waitlisted customers are, so recruiting follows demand.
-- **Fair attribution (D-190):** a customer who arrives through the kitchen's own link (its Google
-  profile, Instagram or WhatsApp) should stay the kitchen's own customer, not platform-sourced. Today
-  the kitchen page's "Start a trial" makes a platform lead. Commission is 0 now, so this must be settled
-  before any rate is set, or kitchens will stop sharing their pages.
+- **Fair attribution (D-190, decided 2026-12-24):** a customer who arrives through the kitchen's own
+  link or poster (its Google profile, Instagram or WhatsApp) and starts a trial with it is the kitchen's
+  own customer, not platform-sourced: no commission on them, and the platform never moves them to
+  another kitchen. The own link shows only that kitchen whenever it can take the order. Kitchens can
+  share their pages without paying for customers they brought themselves.
 
 ## 6. What to measure
 

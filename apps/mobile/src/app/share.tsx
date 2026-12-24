@@ -73,6 +73,7 @@ export default function ShareKitchen() {
             : (
               <>
                 <Muted>{t('share.help')}</Muted>
+                <Muted>{t('share.own')}</Muted>
                 <QrCode value={link} size={260} />
                 <Muted>{t('share.qrHint')}</Muted>
                 <Text style={styles.link} selectable>{link}</Text>

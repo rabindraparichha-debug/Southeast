@@ -347,6 +347,13 @@ export const TEMPLATES: Record<string, Def> = {
     text: { en: '{{1}}: new customer from Tiffin platform: {{2}} ({{3}}), {{4}}, trial of {{5}} meals. They are in Customers in the app.' },
     params: (p, k) => [k, String(p.customer_name ?? 'A customer'), String(p.area ?? '—'), String(p.plan_name ?? ''), String(p.trial_meals ?? '')],
   },
+  // A customer started through the kitchen's own link or poster (convert_lead, D-190): the kitchen's
+  // own customer, never platform-sourced.
+  own_link_customer: {
+    name: 'own_link_customer_v1', category: 'UTILITY',
+    text: { en: '{{1}}: new customer through your own link: {{2}} ({{3}}), {{4}}, trial of {{5}} meals. They are your own customer, with no platform commission. They are in Customers in the app.' },
+    params: (p, k) => [k, String(p.customer_name ?? 'A customer'), String(p.area ?? '—'), String(p.plan_name ?? ''), String(p.trial_meals ?? '')],
+  },
   // A friend joined through a customer's invite link (referral_join, D-147).
   referral_customer: {
     name: 'referral_customer_v1', category: 'UTILITY',

@@ -3,6 +3,7 @@
 // through the lead-intake Edge Function. Mock Razorpay and WhatsApp. Needs a fresh `pnpm db:reset`.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hmacSha256Hex, mockEvent } from '../../supabase/functions/_shared/razorpay.ts';
+import { ownCampaign } from '@tiffin/core';
 import { anonClient, enableFlags, env, loginAs, publicForm, setCustomerWhatsapp, type Client } from './helpers';
 
 const APP_SECRET = process.env.WHATSAPP_APP_SECRET ?? 'local-dev-app-secret';
@@ -175,6 +176,50 @@ describe('M7: acquisition over the API', () => {
     expect(data).toMatchObject({ source: 'google_ads', campaign: 'gads-4242', area: 'Saheed Nagar', slots: ['dinner'] });
     // Saheed Nagar has no active kitchen (B has no FSSAI yet): a demand gap.
     expect((data as { status: string }).status).toBe('waitlist');
+  });
+
+  // D-190: "Start a trial" on the kitchen's own link (`/k/<slug>?via=own`) sends the campaign own-<slug>.
+  it('website: a kitchen\'s own link brings the kitchen\'s own customer, with no commission', async () => {
+    const rate = await admin.client.rpc('admin_set_commission', { p_kitchen: kitchenId, p_bps: 1000 });
+    expect(rate.error).toBeNull();
+    try {
+      const { data: k } = await owner.client.from('kitchens').select('slug').eq('id', kitchenId).single();
+      const campaign = ownCampaign(k!.slug);
+      const { data: res, error } = await publicForm<{ token: string; kitchens: { kitchen_id: string }[] }>('submit_lead', {
+        p_name: 'Own Link Lead', p_phone: '9861000975', p_area: 'Patia', p_slots: ['lunch'], p_diet: 'veg', p_budget_paise: 7000,
+        p_consent: true, p_whatsapp_opt_in: true, p_campaign: campaign,
+      }, `203.0.113.${(Date.now() % 200) + 20}`);
+      expect(error).toBeUndefined();
+      expect(res.kitchens.map((x) => x.kitchen_id)).toContain(kitchenId); // matching puts the own-link kitchen first
+      const pick = await publicForm<{ status: string }>('lead_choose', { p_token: res.token, p_kitchen: kitchenId });
+      expect(pick.data).toMatchObject({ status: 'confirm_sent' });
+      const { data: leads } = await admin.client.rpc('admin_leads', { p_search: campaign });
+      const leadId = (leads as { id: string }[])[0]!.id;
+      const { data: msg } = await admin.client.from('notifications_outbox').select('payload')
+        .eq('template', 'lead_confirm').eq('recipient_id', leadId).single();
+      const confirmToken = /\/find\/confirm\/(.+)$/.exec((msg!.payload as { url: string }).url)![1]!;
+      const chose = await anonClient().rpc('lead_confirm', { p_token: confirmToken });
+      expect(chose.error).toBeNull();
+      const c = chose.data as { portal_token: string; trial_meals: number; trial_amount_paise: number; customer_id: string };
+
+      // The kitchen's own customer: not platform-sourced, and the owner is told it came through their link.
+      const { data: cust } = await owner.client.from('customers_v').select('platform_sourced, source, billing_mode').eq('id', c.customer_id).single();
+      expect(cust).toMatchObject({ platform_sourced: false, source: 'web', billing_mode: 'prepaid' });
+      const { data: alerts } = await admin.client.from('notifications_outbox').select('template')
+        .eq('kitchen_id', kitchenId).eq('recipient_type', 'member').eq('channel', 'whatsapp').contains('payload', { customer_id: c.customer_id });
+      expect((alerts ?? []).map((a) => a.template)).toEqual(['own_link_customer']);
+
+      // Paying the trial online: the kitchen gets all of it, even with a 10% rate on platform customers.
+      const link = await fn('razorpay-payment-link', { token: c.portal_token, meals: c.trial_meals });
+      expect(link.status).toBe(200);
+      expect(link.body).toMatchObject({ amount_paise: c.trial_amount_paise, commission_paise: 0 });
+
+      // The funnel still shows what each kitchen brought itself.
+      const { data: funnel } = await admin.client.rpc('lead_funnel', {});
+      expect((funnel as { campaign: string }[]).some((r) => r.campaign === campaign)).toBe(true);
+    } finally {
+      await admin.client.rpc('admin_set_commission', { p_kitchen: kitchenId, p_bps: 0 });
+    }
   });
 
   it('keeps leads away from vendors and anon', async () => {

@@ -105,8 +105,8 @@ export default async function KitchenPage({ params, searchParams }: PageProps<'/
   if (!k) notFound();
   const offDays = WEEKDAYS.filter((d) => (k.weekly_off ?? []).includes(d.iso)).map((d) => d.long);
   const menu = k.menu.filter((m) => m.dishes?.length && !(k.weekly_off ?? []).includes(isoDow(m.date)));
-  // The owner's own share link and poster (`?via=own`, G2) tag the lead `own-<slug>`, so a customer the
-  // kitchen brought itself can be told apart from the platform's own channels (D-190).
+  // The owner's own share link and poster (`?via=own`, G2) send the campaign `own-<slug>`: whoever starts a
+  // trial with this kitchen from there is the kitchen's own customer, never the platform's (D-190).
   const own = firstParam((await searchParams).via) === 'own';
   const cta = `/find?kitchen=${encodeURIComponent(k.slug)}${k.area ? `&area=${encodeURIComponent(k.area)}` : ''}`
     + (own ? `&c=${encodeURIComponent(ownCampaign(k.slug))}` : '');

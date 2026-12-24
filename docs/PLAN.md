@@ -604,8 +604,13 @@ G2 details:
 - Mobile, platform team: `apps/mobile/src/app/platform/{index,leads,lead/[id],new-lead,funnel,vendors,posters}.tsx`, `lib/platform.ts` (types, labels, which phase shows what), `components/{platform-ui,qr-code}.tsx`.
 - Mobile, owners: `app/share.tsx` (QR, share, poster, Google review link), the Account cards, and "Ask for a Google review" on `customer/[id]`.
 - Mobile, sign-in: `lib/session.tsx` (`isAdmin`, `membershipsReady`); `app/_layout.tsx` (admin group, `redirectTo` on every group); the login button stays busy until the screens are known.
-- Web: `/p/[code]` (where a poster goes), `/poster/hi/[code]` and `/poster/k/[slug]` (`components/poster.tsx`, `app/poster/layout.tsx`, A4 print). The kitchen page's `?via=own` tags its trial button `own-<slug>`. `src/proxy.ts` and `app/robots.ts` cover the new public paths.
+- Web: `/p/[code]` (where a poster goes), `/poster/hi/[code]` and `/poster/k/[slug]` (`components/poster.tsx`, `app/poster/layout.tsx`, A4 print). The kitchen page's `?via=own` gives its trial button the campaign `own-<slug>`. `src/proxy.ts` and `app/robots.ts` cover the new public paths.
 - Core: `marketing.ts` (`campaignCode`, `posterTarget`, `googleReviewUrl`, `ownCampaign`, `qrRuns`, …) and `formatIstDateTime`.
+- D-190, decided 2026-12-24: customers who start through a kitchen's own link are the kitchen's own (no commission).
+  - Migration `20261224000300_own_link_customers.sql` (`leads.own_kitchen_id`, `private.own_link_kitchen`, `submit_lead`, `match_kitchens` puts that kitchen first, `convert_lead`, alert text).
+  - The website's `/find` shows only that kitchen on an own-link visit; the Share screen says these are the owner's own customers.
+  - New owner template `own_link_customer_v1`.
+  - Tests: `supabase/tests/24_own_link.test.sql`, `tests/integration/m7.test.ts` (own link to own customer, no commission at a 10% rate).
 - Migration `20261224000200_g2_marketing.sql` (`kitchens.google_review_url`).
 - Tests:
   - `supabase/tests/23_g2_marketing.test.sql`: owner only, every role, the link check, audit;
