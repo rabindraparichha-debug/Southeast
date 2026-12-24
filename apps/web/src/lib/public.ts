@@ -36,6 +36,9 @@ export type LeadChoice = {
   portal_url: string;
 };
 
+/** What a visit to a kitchen page can book (kitchen_profile, D-190): open, full (no space tomorrow) or off. */
+export type BookingState = 'open' | 'full' | 'off';
+
 export type KitchenProfile = {
   id: string;
   name: string;
@@ -49,7 +52,10 @@ export type KitchenProfile = {
   service_radius_km: number;
   weekly_off: number[];
   trial_meals: number;
+  /** Platform bookings with space (plain visits, search engines). */
   accepting: boolean;
+  /** A plain visit books platform customers; a visit through the kitchen's own link also books a kitchen not on the marketplace. */
+  booking: { platform: BookingState; own_link: BookingState };
   rating: { avg: number | null; reviews: number } | null;
   plans: { id: string; name: string; slots: ('lunch' | 'dinner')[]; diet: Enums<'diet_type'>; days_of_week: number[]; price_per_meal_paise: number; description: string | null }[];
   menu: { date: string; slot: 'lunch' | 'dinner'; dishes: string[] }[];

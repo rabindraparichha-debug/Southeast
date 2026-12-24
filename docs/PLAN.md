@@ -611,6 +611,10 @@ G2 details:
   - The website's `/find` shows only that kitchen on an own-link visit; the Share screen says these are the owner's own customers.
   - New owner template `own_link_customer_v1`.
   - Tests: `supabase/tests/24_own_link.test.sql`, `tests/integration/m7.test.ts` (own link to own customer, no commission at a 10% rate).
+- Kitchens not on the marketplace take trial bookings through their own link (D-190 follow-up, 2026-12-24).
+  - Migration `20261224000400_own_link_only.sql`: `kitchens.accepts_own_link_leads`, `private.kitchen_takes_lead` (matching, `lead_choose`, `lead_confirm`, `wa_lead_choose`), `kitchen_profile.booking`.
+  - Switch in Settings → Profile & listing (web) and on the Share screen (app, owner only). The kitchen page shows "isn’t taking new customers through this page" to plain visits.
+  - Tests: `supabase/tests/25_own_link_only.test.sql`, `tests/integration/m7.test.ts`.
 - Migration `20261224000200_g2_marketing.sql` (`kitchens.google_review_url`).
 - Tests:
   - `supabase/tests/23_g2_marketing.test.sql`: owner only, every role, the link check, audit;

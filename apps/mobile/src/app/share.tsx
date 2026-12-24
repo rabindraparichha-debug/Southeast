@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, Share, StyleSheet, Text } from 'react-native';
+import { Linking, RefreshControl, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { Redirect, useFocusEffect } from 'expo-router';
 import { googleReviewUrl, kitchenSharePath } from '@tiffin/core';
 import type { KitchenStatus } from '@tiffin/db';
@@ -15,12 +15,17 @@ import { QrCode } from '@/components/qr-code';
 import { colors, space } from '@/components/theme';
 import { t } from '@/i18n';
 
-type Kitchen = { name: string; slug: string; status: KitchenStatus; google_review_url: string | null };
+type Kitchen = {
+  name: string; slug: string; status: KitchenStatus; google_review_url: string | null;
+  accepts_platform_leads: boolean; accepts_own_link_leads: boolean;
+};
 
 // "Share your kitchen" (G2, D-193), for owners and managers: the kitchen's own link and QR code
-// (/k/<slug>?via=own, so leads it brings are tagged as the kitchen's own, D-190), a printable poster,
-// and the Google review link used by "Ask for a Google review" on a customer's page. The page itself
-// exists only for listed kitchens while the marketplace is on.
+// (/k/<slug>?via=own: whoever starts a trial from there is the kitchen's own customer, D-190), the
+// switch for trial bookings through it (on by itself while the platform sends customers; a kitchen not
+// on the marketplace turns it on here), a printable poster, and the Google review link used by "Ask for
+// a Google review" on a customer's page. The page itself exists only for listed kitchens while the
+// marketplace is on.
 export default function ShareKitchen() {
   const kitchen = useKitchen();
   const flags = useFlags();
@@ -31,10 +36,12 @@ export default function ShareKitchen() {
   const [saved, setSaved] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [toggling, setToggling] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error: e } = await supabase.from('kitchens').select('name, slug, status, google_review_url').eq('id', kitchen.kitchenId).maybeSingle();
+    const { data, error: e } = await supabase.from('kitchens')
+      .select('name, slug, status, google_review_url, accepts_platform_leads, accepts_own_link_leads').eq('id', kitchen.kitchenId).maybeSingle();
     setLoading(false);
     if (e) return setError(friendlyError(e));
     setK(data);
@@ -57,9 +64,22 @@ export default function ShareKitchen() {
     await load();
   }
 
+  async function setBookings(on: boolean) {
+    setError('');
+    setToggling(true);
+    // An owner-only setting (kitchens_update): for anyone else the row is not touched.
+    const { data, error: e } = await supabase.from('kitchens').update({ accepts_own_link_leads: on }).eq('id', kitchen.kitchenId).select('id');
+    setToggling(false);
+    if (e) return setError(friendlyError(e));
+    if (!data?.length) return setError(t('share.bookings.ownerOnly'));
+    await load();
+  }
+
   if (!isLead(kitchen.role)) return <Redirect href="/" />;
   const live = flags.marketplace && k?.status === 'active';
   const link = k && WEB_URL ? `${WEB_URL}${kitchenSharePath(k.slug)}` : null;
+  // Trial bookings through the own link: always on while the platform sends customers (D-190).
+  const bookings = Boolean(k && (k.accepts_platform_leads || k.accepts_own_link_leads));
 
   return (
     <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
@@ -72,8 +92,18 @@ export default function ShareKitchen() {
             : !link ? <Notice tone="amber">{t('share.noWeb')}</Notice>
             : (
               <>
-                <Muted>{t('share.help')}</Muted>
-                <Muted>{t('share.own')}</Muted>
+                <Muted>{bookings ? t('share.help') : t('share.helpNoBookings')}</Muted>
+                {bookings && <Muted>{t('share.own')}</Muted>}
+                <View style={styles.toggle}>
+                  <Text style={styles.toggleLabel}>{t('share.bookings.label')}</Text>
+                  <Switch value={bookings} disabled={!owner || k.accepts_platform_leads || toggling}
+                    onValueChange={(on) => void setBookings(on)} trackColor={{ true: colors.brand, false: colors.line }} thumbColor="#fff" />
+                </View>
+                <Muted>
+                  {k.accepts_platform_leads ? t('share.bookings.platform')
+                    : !owner ? t('share.bookings.ownerOnly')
+                    : bookings ? t('share.bookings.onHint') : t('share.bookings.offHint')}
+                </Muted>
                 <QrCode value={link} size={260} />
                 <Muted>{t('share.qrHint')}</Muted>
                 <Text style={styles.link} selectable>{link}</Text>
@@ -113,4 +143,6 @@ const styles = StyleSheet.create({
   content: { padding: space(4), gap: space(3) },
   name: { fontSize: 18, fontWeight: '700', color: colors.ink },
   link: { fontSize: 13, color: colors.inkSoft },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(3) },
+  toggleLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink },
 });

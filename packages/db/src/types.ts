@@ -2161,6 +2161,7 @@ export type Database = {
       };
       kitchens: {
         Row: {
+          accepts_own_link_leads: boolean;
           accepts_platform_leads: boolean;
           address: string | null;
           area: string | null;
@@ -2197,6 +2198,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          accepts_own_link_leads?: boolean;
           accepts_platform_leads?: boolean;
           address?: string | null;
           area?: string | null;
@@ -2232,6 +2234,7 @@ export type Database = {
           weekly_off_lunch?: number[];
         };
         Update: {
+          accepts_own_link_leads?: boolean;
           accepts_platform_leads?: boolean;
           address?: string | null;
           area?: string | null;
@@ -5208,6 +5211,7 @@ export type Database = {
           p_slug?: string;
         };
         Returns: {
+          accepts_own_link_leads: boolean;
           accepts_platform_leads: boolean;
           address: string | null;
           area: string | null;

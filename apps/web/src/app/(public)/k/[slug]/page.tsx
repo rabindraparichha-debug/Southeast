@@ -108,6 +108,8 @@ export default async function KitchenPage({ params, searchParams }: PageProps<'/
   // The owner's own share link and poster (`?via=own`, G2) send the campaign `own-<slug>`: whoever starts a
   // trial with this kitchen from there is the kitchen's own customer, never the platform's (D-190).
   const own = firstParam((await searchParams).via) === 'own';
+  // A kitchen that is not on the marketplace takes bookings through its own link only (D-190).
+  const booking = own ? k.booking.own_link : k.booking.platform;
   const cta = `/find?kitchen=${encodeURIComponent(k.slug)}${k.area ? `&area=${encodeURIComponent(k.area)}` : ''}`
     + (own ? `&c=${encodeURIComponent(ownCampaign(k.slug))}` : '');
   // The kitchen's area, when it is one of the city's area pages (internal link and breadcrumb).
@@ -144,7 +146,7 @@ export default async function KitchenPage({ params, searchParams }: PageProps<'/
       </header>
 
       <div className="rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100">
-        {k.accepting ? (
+        {booking === 'open' ? (
           <>
             <p className="text-sm text-ink-800">Try {k.trial_meals} meals first. Pay the kitchen directly; unused meals are refunded pro-rata.</p>
             <Link href={cta} className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-3 font-medium text-white hover:bg-brand-700 sm:w-auto">
@@ -153,7 +155,10 @@ export default async function KitchenPage({ params, searchParams }: PageProps<'/
           </>
         ) : (
           <>
-            <p className="text-sm text-ink-800">This kitchen is full right now. Leave your details and we’ll find you another one nearby.</p>
+            <p className="text-sm text-ink-800">
+              {booking === 'full' ? 'This kitchen is full right now.' : 'This kitchen isn’t taking new customers through this page right now.'}
+              {' '}Leave your details and we’ll find you another one nearby.
+            </p>
             <Link href={cta} className="mt-3 inline-flex items-center justify-center rounded-lg bg-white px-4 py-2 text-sm font-medium text-ink-800 ring-1 ring-ink-200">
               Find a tiffin near me
             </Link>

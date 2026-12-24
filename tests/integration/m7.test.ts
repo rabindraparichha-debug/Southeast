@@ -222,6 +222,47 @@ describe('M7: acquisition over the API', () => {
     }
   });
 
+  // D-190: a kitchen that is not on the marketplace takes trial bookings through its own link only.
+  it('website: a kitchen not on the marketplace takes bookings only through its own link', async () => {
+    const off = await owner.client.from('kitchens').update({ accepts_platform_leads: false, accepts_own_link_leads: true })
+      .eq('id', kitchenId).select('id');
+    expect(off.error).toBeNull();
+    expect(off.data).toHaveLength(1); // the owner's own setting
+    try {
+      const { data: k } = await owner.client.from('kitchens').select('slug').eq('id', kitchenId).single();
+      const campaign = ownCampaign(k!.slug);
+      const { data: page } = await anonClient().rpc('kitchen_profile', { p_slug: k!.slug });
+      expect((page as { booking: unknown }).booking).toEqual({ platform: 'off', own_link: 'open' });
+
+      const ip = () => `203.0.113.${(Date.now() % 200) + 20}`;
+      const visit = (name: string, phone: string, c?: string) => publicForm<{ token: string; kitchens: { kitchen_id: string }[] }>('submit_lead', {
+        p_name: name, p_phone: phone, p_area: 'Patia', p_slots: ['lunch'], p_diet: 'veg', p_budget_paise: 7000,
+        p_consent: true, p_whatsapp_opt_in: true, ...(c ? { p_campaign: c } : {}),
+      }, ip());
+      const plain = await visit('Plain Visitor Home', '9861000976');
+      expect(plain.error).toBeUndefined();
+      expect(plain.data.kitchens.map((x) => x.kitchen_id)).not.toContain(kitchenId);
+      const own = await visit('Own Visitor Home', '9861000977', campaign);
+      expect(own.error).toBeUndefined();
+      expect(own.data.kitchens.map((x) => x.kitchen_id)).toContain(kitchenId);
+
+      const pick = await publicForm<{ status: string }>('lead_choose', { p_token: own.data.token, p_kitchen: kitchenId }, ip());
+      expect(pick.data).toMatchObject({ status: 'confirm_sent' });
+      const { data: leads } = await admin.client.rpc('admin_leads', { p_search: 'Own Visitor Home' });
+      const leadId = (leads as { id: string; campaign: string | null }[]).find((l) => l.campaign === campaign)!.id;
+      const { data: msg } = await admin.client.from('notifications_outbox').select('payload')
+        .eq('template', 'lead_confirm').eq('recipient_id', leadId).single();
+      const confirmToken = /\/find\/confirm\/(.+)$/.exec((msg!.payload as { url: string }).url)![1]!;
+      const chose = await anonClient().rpc('lead_confirm', { p_token: confirmToken });
+      expect(chose.error).toBeNull();
+      const { data: cust } = await owner.client.from('customers_v').select('platform_sourced, source')
+        .eq('id', (chose.data as { customer_id: string }).customer_id).single();
+      expect(cust).toMatchObject({ platform_sourced: false, source: 'web' });
+    } finally {
+      await owner.client.from('kitchens').update({ accepts_platform_leads: true, accepts_own_link_leads: false }).eq('id', kitchenId);
+    }
+  });
+
   it('keeps leads away from vendors and anon', async () => {
     const asOwner = await owner.client.from('leads').select('id');
     expect(asOwner.data ?? []).toHaveLength(0);

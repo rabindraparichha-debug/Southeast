@@ -136,7 +136,8 @@ through us.
   link or poster (its Google profile, Instagram or WhatsApp) and starts a trial with it is the kitchen's
   own customer, not platform-sourced: no commission on them, and the platform never moves them to
   another kitchen. The own link shows only that kitchen whenever it can take the order. Kitchens can
-  share their pages without paying for customers they brought themselves.
+  share their pages without paying for customers they brought themselves, and a kitchen that wants no
+  platform customers at all can still take trial bookings through its own link.
 
 ## 6. What to measure
 

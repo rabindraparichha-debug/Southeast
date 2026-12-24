@@ -12,7 +12,8 @@ const MAX_PHOTOS = 8;
 const MAX_BYTES = 3 * 1024 * 1024;
 const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
-// Public profile (/k/<slug>) and platform leads. Photos live in the public kitchen-photos bucket
+// Public profile (/k/<slug>), platform leads and bookings through the kitchen's own link (D-190: a
+// kitchen not on the marketplace can still take them). Photos live in the public kitchen-photos bucket
 // under <kitchen_id>/; only owners can add or remove them.
 export function ListingForm({ kitchen }: { kitchen: Tables<'kitchens'> }) {
   const router = useRouter();
@@ -21,6 +22,7 @@ export function ListingForm({ kitchen }: { kitchen: Tables<'kitchens'> }) {
     tags: (kitchen.cuisine_tags ?? []).join(', '),
     trial_meals: String(kitchen.trial_meals),
     accepts: kitchen.accepts_platform_leads,
+    ownLink: kitchen.accepts_own_link_leads,
   });
   const [photos, setPhotos] = useState<string[]>(kitchen.photo_paths ?? []);
   const [msg, setMsg] = useState<{ tone: 'red' | 'green'; text: string } | null>(null);
@@ -38,6 +40,8 @@ export function ListingForm({ kitchen }: { kitchen: Tables<'kitchens'> }) {
     setBusy(true);
     const { error } = await supabaseBrowser().from('kitchens').update({
       description: f.description.trim() || null, cuisine_tags: tags, trial_meals: trial, accepts_platform_leads: f.accepts,
+      // Taking platform customers keeps own-link bookings on, so they stay on if the platform is turned off later.
+      accepts_own_link_leads: f.accepts || f.ownLink,
     }).eq('id', kitchen.id);
     setBusy(false);
     if (error) return setMsg({ tone: 'red', text: friendlyError(error) });
@@ -125,10 +129,23 @@ export function ListingForm({ kitchen }: { kitchen: Tables<'kitchens'> }) {
                 <Input type="number" min={1} max={7} inputMode="numeric" value={f.trial_meals} onChange={(e) => setF({ ...f, trial_meals: e.target.value })} />
               </Field>
               <label className="flex items-start gap-2 pb-2 text-sm">
-                <input type="checkbox" className="mt-0.5" checked={f.accepts} onChange={(e) => setF({ ...f, accepts: e.target.checked })} />
+                <input type="checkbox" className="mt-0.5" checked={f.accepts}
+                  onChange={(e) => setF({ ...f, accepts: e.target.checked, ownLink: f.ownLink || f.accepts })} />
                 <span>Send me new customers from the platform</span>
               </label>
             </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={f.accepts || f.ownLink} disabled={f.accepts}
+                onChange={(e) => setF({ ...f, ownLink: e.target.checked })} />
+              <span>
+                Take trial bookings through my own link and poster
+                <span className="block text-xs text-ink-500">
+                  {f.accepts
+                    ? 'Always on while the platform sends you customers.'
+                    : 'Only people who open your link or scan your poster can start a trial, and they are your own customers: no platform commission. The platform sends you nobody else.'}
+                </span>
+              </span>
+            </label>
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</Button>
               {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
