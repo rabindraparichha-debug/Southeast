@@ -68,3 +68,8 @@ export function formatServiceDate(date: string, locale = 'en-IN'): string {
 export function formatIstShort(at: string | Date, locale = 'en-IN'): string {
   return new Date(at).toLocaleString(locale, { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
+
+/** A timestamptz -> "December 2026", the month in IST (price guide "updated" line). */
+export function formatIstMonth(at: string | Date, locale = 'en-IN'): string {
+  return new Date(at).toLocaleDateString(locale, { timeZone: 'Asia/Kolkata', month: 'long', year: 'numeric' });
+}

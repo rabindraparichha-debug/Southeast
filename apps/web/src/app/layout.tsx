@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { ClientMonitor } from '@/components/client-monitor';
 import { INSTALL_CAPTURE_SCRIPT, ServiceWorkerRegister } from '@/components/pwa';
+import { SITE_URL } from '@/lib/site-paths';
 
 export const metadata: Metadata = {
+  // Canonical links and share previews resolve against the public site (G1, D-189).
+  metadataBase: new URL(SITE_URL),
   title: 'Tiffin OS',
   description: 'Free operating system for tiffin vendors',
   applicationName: 'Tiffin OS',

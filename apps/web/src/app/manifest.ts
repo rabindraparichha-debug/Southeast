@@ -7,7 +7,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Tiffin OS',
     short_name: 'Tiffin OS',
     description: 'Free operating system for tiffin vendors: customers, kitchen sheet, deliveries and stock.',
-    start_url: '/',
+    // The installed app opens on the dashboard, or the login when signed out, never on the public
+    // website's front page (the proxy reads source=pwa, D-189). Same id, so installs stay one app.
+    start_url: '/?source=pwa',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

@@ -5410,6 +5410,7 @@ export type Database = {
         Args: { p_razorpay_refund_id: string; p_refund: string };
         Returns: boolean;
       };
+      marketplace_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       money_report: { Args: { p_from: string; p_kitchen: string; p_to: string }; Returns: Json };
       monthly_bills: { Args: { p_kitchen: string; p_month: string }; Returns: Json };
       move_stop: { Args: { p_run: string; p_stop: string }; Returns: undefined };

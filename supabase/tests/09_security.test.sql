@@ -24,8 +24,9 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
   -- Wave 3 safety: the phase flags (feature_flags) and the lead confirmation link (lead_confirm); the lead
   -- and vendor forms (submit_lead, lead_choose, submit_vendor_application) moved behind the public-forms
   -- Edge Function (service role, CAPTCHA, rate limits), so they are deliberately no longer anon.
+  -- G1 SEO pages (D-189): marketplace_overview (aggregates only, behind the marketplace flag).
   array['app_config', 'feature_flags', 'kitchen_directory', 'kitchen_profile', 'lead_attach_gclid', 'lead_confirm', 'list_areas',
-        'portal_add_address', 'portal_apply_referral', 'portal_cancel_switch', 'portal_change', 'portal_complaint',
+        'marketplace_overview', 'portal_add_address', 'portal_apply_referral', 'portal_cancel_switch', 'portal_change', 'portal_complaint',
         'portal_dependent_payment_link_record', 'portal_get', 'portal_payment_link_record', 'portal_request_switch', 'portal_review',
         'portal_set_food_prefs', 'portal_set_health_tags', 'portal_set_language', 'portal_switch_options', 'referral_invite',
         'referral_join'],
@@ -40,7 +41,7 @@ select is((select coalesce(array_agg(p.proname::text order by p.proname), '{}') 
            where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
              and p.prosrc !~ '(require_role|require_admin|require_run_access|portal_customer|private.lead_|token_hash|auth.uid\(\) is null|private.has_role|private.is_platform_admin)'),
   array['app_config', 'claim_invites', 'create_kitchen', 'feature_flags', 'kitchen_directory', 'kitchen_profile', 'list_areas',
-        'referral_invite', 'referral_join'],
+        'marketplace_overview', 'referral_invite', 'referral_join'],
   'every other RPC callable by signed-in users checks who is calling');
 -- Service-role-only RPCs are not callable by users (wave 3: ops_* for the ops-health and
 -- storage-retention Edge Functions).

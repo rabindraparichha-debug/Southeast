@@ -32,6 +32,8 @@ from dashboard pages for owners. Log-out is blocked while anything is queued or 
 ## Pieces
 
 - `src/app/manifest.ts`, `public/icons/`: name, theme colour, shortcuts to `/rider` and `/stock-entry`.
+  The app starts at `/?source=pwa`, so signed out it opens the login, never the public website's
+  front page (which a signed-out `/` gets while the marketplace is on, D-189).
 - `public/sw.js`: network-first with a cached copy for `/rider` and `/stock-entry`; build files
   stale-while-revalidate (max 300); Supabase calls, `/c/*`, `/api/*` and other pages never cached;
   cache cleared on log-out. **Bump `VERSION` in `sw.js` whenever its logic changes.**

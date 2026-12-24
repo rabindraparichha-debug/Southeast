@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { formatPaise, formatServiceDate, isoDow, WEEKDAYS } from '@tiffin/core';
+import { findBySlug, formatPaise, formatServiceDate, isoDow, priceRangeLabel, WEEKDAYS } from '@tiffin/core';
 import { createClient } from '@/lib/supabase/server';
 import { getFlags, requireFlag } from '@/lib/flags';
 import { photoUrl, ratingLabel, type KitchenProfile } from '@/lib/public';
+import { CITY, CITY_PATH, SITE_NAME, SITE_URL, absoluteUrl, areaPath, getOverview, pageMeta } from '@/lib/site';
 import { DIET_LABEL } from '@/components/ui';
+import { JsonLd } from '@/components/json-ld';
 
 const getProfile = cache(async (slug: string): Promise<KitchenProfile | null> => {
   const supabase = await createClient();
@@ -17,11 +19,15 @@ const getProfile = cache(async (slug: string): Promise<KitchenProfile | null> =>
 export async function generateMetadata({ params }: PageProps<'/k/[slug]'>): Promise<Metadata> {
   const { slug } = await params;
   const k = (await getFlags()).marketplace ? await getProfile(slug) : null;
-  if (!k) return { title: 'Kitchen not found · Tiffin Bhubaneswar' };
-  return {
-    title: `${k.name}${k.area ? `, ${k.area}` : ''} · Tiffin Bhubaneswar`,
-    description: k.description?.slice(0, 160) ?? `Home-style tiffin service in ${k.area ?? 'Bhubaneswar'}. FSSAI registered.`,
-  };
+  if (!k) return { title: `Kitchen not found · ${SITE_NAME}` };
+  const from = k.plans.length ? Math.min(...k.plans.map((p) => p.price_per_meal_paise)) : null;
+  return pageMeta({
+    title: `${k.name}${k.area ? `, ${k.area}` : ''}: tiffin service in ${k.city ?? CITY.name} · ${SITE_NAME}`,
+    description: k.description?.replace(/\s+/g, ' ').trim().slice(0, 160)
+      || `Home-style tiffin service in ${k.area ?? k.city ?? CITY.name}${from != null ? ` from ${formatPaise(from)} a meal` : ''}. FSSAI registered. Try ${k.trial_meals} meals first.`,
+    path: `/k/${k.slug}`,
+    image: k.photo_paths[0] ? photoUrl(k.photo_paths[0]) : null,
+  });
 }
 
 const SLOT = { lunch: 'Lunch', dinner: 'Dinner' } as const;
@@ -30,6 +36,65 @@ function days(iso: number[]) {
   const on = WEEKDAYS.filter((d) => iso.includes(d.iso));
   const contiguous = on.length > 2 && on.every((d, i) => i === 0 || d.iso === on[i - 1]!.iso + 1);
   return contiguous ? `${on[0]!.short}–${on[on.length - 1]!.short}` : on.map((d) => d.short).join(', ');
+}
+
+/**
+ * schema.org data for search engines (G1): the kitchen as a FoodEstablishment with its plans as
+ * offers. No street address or map position (the kitchen is often a home): area, city, state only.
+ * Ratings only once there are reviews; they come from customers who received meals (D-189).
+ */
+function kitchenJsonLd(k: KitchenProfile, areaUrl: string | null) {
+  const url = absoluteUrl(`/k/${k.slug}`);
+  const prices = k.plans.map((p) => p.price_per_meal_paise);
+  const city = k.city ?? CITY.name;
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FoodEstablishment',
+      '@id': `${url}#kitchen`,
+      name: k.name,
+      url,
+      ...(k.description ? { description: k.description } : {}),
+      ...(k.photo_paths.length ? { image: k.photo_paths.map(photoUrl) } : {}),
+      address: { '@type': 'PostalAddress', addressLocality: city, addressRegion: CITY.region, addressCountry: 'IN' },
+      areaServed: k.area ? `${k.area}, ${city}` : city,
+      ...(k.cuisine_tags.length ? { servesCuisine: k.cuisine_tags } : {}),
+      ...(prices.length ? { priceRange: `${priceRangeLabel(Math.min(...prices), Math.max(...prices))} per meal` } : {}),
+      currenciesAccepted: 'INR',
+      ...(k.fssai_no ? { identifier: { '@type': 'PropertyValue', propertyID: 'FSSAI', value: k.fssai_no } } : {}),
+      ...(k.plans.length ? {
+        makesOffer: k.plans.map((p) => ({
+          '@type': 'Offer',
+          name: p.name,
+          description: `${DIET_LABEL[p.diet]} · ${p.slots.map((s) => SLOT[s]).join(' + ')} · ${days(p.days_of_week)}`,
+          price: (p.price_per_meal_paise / 100).toFixed(2),
+          priceCurrency: 'INR',
+          priceSpecification: { '@type': 'UnitPriceSpecification', price: (p.price_per_meal_paise / 100).toFixed(2), priceCurrency: 'INR', unitText: 'meal' },
+          availability: k.accepting ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+        })),
+      } : {}),
+      ...(k.rating?.avg != null && k.rating.reviews > 0 ? {
+        aggregateRating: { '@type': 'AggregateRating', ratingValue: Math.round(Number(k.rating.avg) * 10) / 10, reviewCount: k.rating.reviews, bestRating: 5, worstRating: 1 },
+        review: k.reviews.slice(0, 5).map((r) => ({
+          '@type': 'Review',
+          author: { '@type': 'Person', name: r.name },
+          datePublished: r.date.slice(0, 10),
+          reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+          ...(r.comment ? { reviewBody: r.comment } : {}),
+        })),
+      } : {}),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: `Tiffin service in ${CITY.name}`, item: absoluteUrl(CITY_PATH) },
+        ...(areaUrl && k.area ? [{ '@type': 'ListItem', position: 3, name: k.area, item: areaUrl }] : []),
+        { '@type': 'ListItem', position: areaUrl ? 4 : 3, name: k.name, item: url },
+      ],
+    },
+  ];
 }
 
 // Public kitchen page (active kitchens only).
@@ -41,9 +106,13 @@ export default async function KitchenPage({ params }: PageProps<'/k/[slug]'>) {
   const offDays = WEEKDAYS.filter((d) => (k.weekly_off ?? []).includes(d.iso)).map((d) => d.long);
   const menu = k.menu.filter((m) => m.dishes?.length && !(k.weekly_off ?? []).includes(isoDow(m.date)));
   const cta = `/find?kitchen=${encodeURIComponent(k.slug)}${k.area ? `&area=${encodeURIComponent(k.area)}` : ''}`;
+  // The kitchen's area, when it is one of the city's area pages (internal link and breadcrumb).
+  const area = k.area ? findBySlug((await getOverview())?.areas ?? [], k.area) : undefined;
+  const areaHref = area && area.kitchens > 0 ? areaPath(area.name) : null;
 
   return (
     <article className="mx-auto max-w-3xl space-y-6">
+      <JsonLd data={kitchenJsonLd(k, areaHref ? absoluteUrl(areaHref) : null)} />
       {k.photo_paths.length ? (
         <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {k.photo_paths.map((p, i) => (
@@ -143,6 +212,12 @@ export default async function KitchenPage({ params }: PageProps<'/k/[slug]'>) {
         <h2 className="mb-2 text-lg font-semibold text-ink-900">Service area</h2>
         <p>Delivers within {Number(k.service_radius_km)} km of {k.area ?? 'the kitchen'}.</p>
         {offDays.length > 0 && <p>Closed on {offDays.join(', ')}.</p>}
+        <p className="mt-2">
+          {areaHref && area ? (
+            <><Link href={areaHref} className="font-medium text-brand-700 underline">More tiffin services in {area.name}</Link> · </>
+          ) : null}
+          <Link href={CITY_PATH} className="font-medium text-brand-700 underline">Tiffin service across {CITY.name}</Link>
+        </p>
       </section>
     </article>
   );

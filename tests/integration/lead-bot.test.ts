@@ -129,6 +129,8 @@ describe('lead bot: a new customer on WhatsApp', () => {
   it('reads campaign codes from click-to-chat links', () => {
     expect(parseEntry('Hi TIFFIN ig-oct-reel')).toEqual({ vendor: false, campaign: 'ig-oct-reel', source: 'instagram' });
     expect(parseEntry('Hi TIFFIN gads-bbsr')).toMatchObject({ source: 'google_ads' });
+    // The SEO pages' WhatsApp button (G1): one code per page, the same as the form link's campaign.
+    expect(parseEntry('Hi TIFFIN web-seo-nandankanan-road')).toEqual({ vendor: false, campaign: 'web-seo-nandankanan-road', source: 'website' });
     expect(parseEntry('I need tiffin near KIIT')).toEqual({ vendor: false, campaign: null, source: 'whatsapp' });
     expect(parseEntry('Hi VENDOR ig-vendors')).toEqual({ vendor: true, campaign: 'ig-vendors', source: 'instagram' });
     expect(parseEntry('I am a mess owner')).toMatchObject({ vendor: true });

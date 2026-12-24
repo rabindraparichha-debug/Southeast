@@ -583,6 +583,23 @@ Review fixes (wave 3 final): submit_lead no longer echoes or matches on an earli
 
 Left for others: outbox rows stuck in `sending` (item 41, second half) belong to the outbox work (wave 2 / outbox reliability). Founder actions: D-181 (legal text, operator, grievance officer), D-183 (Turnstile keys).
 
+## Growth: getting customers (G1 – G5, 2026-12-24)
+
+Plan and research: `docs/GROWTH.md`. Decisions D-189 – D-192.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| **G1** SEO pages | City page, 31 area pages, price guide, structured data on kitchen pages, canonical links, sitemap, robots, front page for visitors; `marketplace_overview()` | ✅ built 2026-12-24, behind `marketplace` (D-189) |
+| **G2** Sales and marketing on mobile | Platform team: lead console, funnel and demand gaps, vendor applications, campaign QR codes and posters ("Hi TIFFIN <code>"). Owners: Share my page (own link, D-190), poster with their QR code, review requests | Proposed |
+| **G3** Rider app | Separate store app from `apps/mobile` (`APP_VARIANT=rider`), rider screens only, own update channel (D-192) | Proposed |
+| **G4** Customer app | Phone-code login, all customers on that phone (D-118), trial, skip/pause, pay, balance, reviews, referrals (D-191) | Proposed |
+| **G5** Go live | Host the web app (Vercel), set `NEXT_PUBLIC_SITE_URL`, deploy the Edge Functions (`scripts/deploy.sh`), WhatsApp number and templates, Turnstile keys, switch on `marketplace` + `customer_whatsapp`, Search Console / Bing, Google Business Profile, first 5–10 kitchens | Needs your accounts |
+
+G1 details:
+- Pages: `apps/web/src/app/(public)/tiffin-service/bhubaneswar/{page,[area]/page,price/page}.tsx`, `/tiffin-service` redirect; kitchen pages get `FoodEstablishment` JSON-LD, canonical and share previews; `/kitchens` canonical. Shared: `lib/site-paths.ts` (`NEXT_PUBLIC_SITE_URL`, paths, `pageMeta`), `lib/site.ts` (`getOverview`), `components/{json-ld,kitchen-card,seo-cta}.tsx`, `lib/supabase/public.ts` (cookie-less client for the cached sitemap).
+- `app/sitemap.ts` (hourly; only indexable pages) and `app/robots.ts`; `src/proxy.ts` lets visitors reach them and sends a signed-out `/` to the city page while the marketplace is on.
+- Migration `20261224000100_seo_overview.sql`; tests: `supabase/tests/22_seo_overview.test.sql`, `09_security` (anon allowlist), `tests/integration/seo.test.ts` (same counts as the directory), `packages/core/test/seo.test.ts` (slugs, monthly estimate, JSON-LD escaping).
+
 ## Things to start outside code now
 These have external lead times:
 - Meta Business verification and WhatsApp number.
