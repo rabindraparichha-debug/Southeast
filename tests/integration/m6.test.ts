@@ -11,14 +11,17 @@ describe('M6: inventory over the API', () => {
   let owner: { client: Client; accessToken: string };
   let kitchenId: string;
   let dalId: string;
-  const tomorrow = addDays(istDate(), 1);
+  // The day after tomorrow, not tomorrow: a new kitchen's lunch cutoff is 21:00 IST the day before, so
+  // from 21:00 to midnight IST tomorrow's lunch is already frozen and gets no orders (the test then
+  // failed every evening). Still inside the 7 days the engine keeps orders for.
+  const serviceDate = addDays(istDate(), 2);
 
   beforeAll(async () => {
     owner = await loginAs('+919000000104');
     const { data: kitchen, error } = await owner.client.rpc('create_kitchen', { p_name: `Stock IT ${run}`, p_area: 'Patia' });
     expect(error).toBeNull();
     kitchenId = (kitchen as { id: string }).id;
-    // Every day so "tomorrow" always has meals.
+    // Every day, so the service date always has meals.
     const { data: plan } = await owner.client.from('plans')
       .insert({ kitchen_id: kitchenId, name: 'Lunch', slots: ['lunch'], days_of_week: [1, 2, 3, 4, 5, 6, 7], price_per_meal_paise: 7000 })
       .select('id').single();
@@ -30,7 +33,7 @@ describe('M6: inventory over the API', () => {
       await owner.client.from('subscriptions').insert({ kitchen_id: kitchenId, customer_id: cust as string, plan_id: plan!.id,
         start_date: istDate(), status: 'active', qty: 5 });
     }
-    await owner.client.from('menus').insert({ kitchen_id: kitchenId, service_date: tomorrow, slot: 'lunch', dishes: ['Dal', 'Rice'], published: true });
+    await owner.client.from('menus').insert({ kitchen_id: kitchenId, service_date: serviceDate, slot: 'lunch', dishes: ['Dal', 'Rice'], published: true });
   });
 
   it('recipes in grams drive the production plan', async () => {
@@ -42,7 +45,7 @@ describe('M6: inventory over the API', () => {
     const { data: dish } = await owner.client.rpc('upsert_dish', { p_kitchen: kitchenId, p_name: 'Dal' });
     const line = await owner.client.rpc('set_recipe_line', { p_dish: dish as string, p_item: dalId, p_qty: 30, p_unit: 'g' });
     expect(Number(line.data)).toBe(0.03);
-    const { data: plan } = await owner.client.rpc('production_plan', { p_kitchen: kitchenId, p_date: tomorrow, p_slot: 'lunch' });
+    const { data: plan } = await owner.client.rpc('production_plan', { p_kitchen: kitchenId, p_date: serviceDate, p_slot: 'lunch' });
     const p = plan as { dishes: { name: string; portions: number }[]; ingredients: { item: string; qty: number }[]; no_recipe: string[] };
     expect(p.dishes).toEqual([{ dish_id: dish, name: 'Dal', portions: 10 }]);
     expect(p.ingredients[0]).toMatchObject({ item: 'Toor dal', qty: 0.3 }); // 30 g × 10 portions
