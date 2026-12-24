@@ -585,12 +585,12 @@ Left for others: outbox rows stuck in `sending` (item 41, second half) belong to
 
 ## Growth: getting customers (G1 – G5, 2026-12-24)
 
-Plan and research: `docs/GROWTH.md`. Decisions D-189 – D-192.
+Plan and research: `docs/GROWTH.md`. Decisions D-189 – D-193.
 
 | Milestone | Scope | Status |
 |---|---|---|
 | **G1** SEO pages | City page, 31 area pages, price guide, structured data on kitchen pages, canonical links, sitemap, robots, front page for visitors; `marketplace_overview()` | ✅ built 2026-12-24, behind `marketplace` (D-189) |
-| **G2** Sales and marketing on mobile | Platform team: lead console, funnel and demand gaps, vendor applications, campaign QR codes and posters ("Hi TIFFIN <code>"). Owners: Share my page (own link, D-190), poster with their QR code, review requests | Proposed |
+| **G2** Sales and marketing on mobile | Platform team: lead console, funnel and demand gaps, vendor applications, campaign QR codes and posters ("Hi TIFFIN <code>"). Owners: Share my page (own link, D-190), poster with their QR code, Google review requests | ✅ built 2026-12-24 (D-193); Next.js 16.5.3 in the same round |
 | **G3** Rider app | Separate store app from `apps/mobile` (`APP_VARIANT=rider`), rider screens only, own update channel (D-192) | Proposed |
 | **G4** Customer app | Phone-code login, all customers on that phone (D-118), trial, skip/pause, pay, balance, reviews, referrals (D-191) | Proposed |
 | **G5** Go live | Host the web app (Vercel), set `NEXT_PUBLIC_SITE_URL`, deploy the Edge Functions (`scripts/deploy.sh`), WhatsApp number and templates, Turnstile keys, switch on `marketplace` + `customer_whatsapp`, Search Console / Bing, Google Business Profile, first 5–10 kitchens | Needs your accounts |
@@ -599,6 +599,22 @@ G1 details:
 - Pages: `apps/web/src/app/(public)/tiffin-service/bhubaneswar/{page,[area]/page,price/page}.tsx`, `/tiffin-service` redirect; kitchen pages get `FoodEstablishment` JSON-LD, canonical and share previews; `/kitchens` canonical. Shared: `lib/site-paths.ts` (`NEXT_PUBLIC_SITE_URL`, paths, `pageMeta`), `lib/site.ts` (`getOverview`), `components/{json-ld,kitchen-card,seo-cta}.tsx`, `lib/supabase/public.ts` (cookie-less client for the cached sitemap).
 - `app/sitemap.ts` (hourly; only indexable pages) and `app/robots.ts`; `src/proxy.ts` lets visitors reach them and sends a signed-out `/` to the city page while the marketplace is on.
 - Migration `20261224000100_seo_overview.sql`; tests: `supabase/tests/22_seo_overview.test.sql`, `09_security` (anon allowlist), `tests/integration/seo.test.ts` (same counts as the directory), `packages/core/test/seo.test.ts` (slugs, monthly estimate, JSON-LD escaping).
+
+G2 details:
+- Mobile, platform team: `apps/mobile/src/app/platform/{index,leads,lead/[id],new-lead,funnel,vendors,posters}.tsx`, `lib/platform.ts` (types, labels, which phase shows what), `components/{platform-ui,qr-code}.tsx`.
+- Mobile, owners: `app/share.tsx` (QR, share, poster, Google review link), the Account cards, and "Ask for a Google review" on `customer/[id]`.
+- Mobile, sign-in: `lib/session.tsx` (`isAdmin`, `membershipsReady`); `app/_layout.tsx` (admin group, `redirectTo` on every group); the login button stays busy until the screens are known.
+- Web: `/p/[code]` (where a poster goes), `/poster/hi/[code]` and `/poster/k/[slug]` (`components/poster.tsx`, `app/poster/layout.tsx`, A4 print). The kitchen page's `?via=own` tags its trial button `own-<slug>`. `src/proxy.ts` and `app/robots.ts` cover the new public paths.
+- Core: `marketing.ts` (`campaignCode`, `posterTarget`, `googleReviewUrl`, `ownCampaign`, `qrRuns`, …) and `formatIstDateTime`.
+- Migration `20261224000200_g2_marketing.sql` (`kitchens.google_review_url`).
+- Tests:
+  - `supabase/tests/23_g2_marketing.test.sql`: owner only, every role, the link check, audit;
+  - `packages/core/test/marketing.test.ts`;
+  - `tests/integration/lead-bot.test.ts`: every app code reads back unchanged in the bot.
+- Checked by hand on a web build of the app:
+  - where each kind of account lands after login, at a cold start and on a closed screen;
+  - the review link flow for owner, manager and staff;
+  - QR codes in the app and on the printed posters decode to the right links.
 
 ## Things to start outside code now
 These have external lead times:

@@ -70,6 +70,11 @@ export function formatIstShort(at: string | Date, locale = 'en-IN'): string {
 }
 
 /** A timestamptz -> "December 2026", the month in IST (price guide "updated" line). */
+/** "24 Dec, 3:05 pm" in IST: when a lead or application came in (G2). */
+export function formatIstDateTime(at: string | Date, locale = 'en-IN'): string {
+  return new Date(at).toLocaleString(locale, { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
 export function formatIstMonth(at: string | Date, locale = 'en-IN'): string {
   return new Date(at).toLocaleDateString(locale, { timeZone: 'Asia/Kolkata', month: 'long', year: 'numeric' });
 }

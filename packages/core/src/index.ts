@@ -6,3 +6,4 @@ export * from './login';
 export * from './kitchen-export';
 export * from './version';
 export * from './seo';
+export * from './marketing';

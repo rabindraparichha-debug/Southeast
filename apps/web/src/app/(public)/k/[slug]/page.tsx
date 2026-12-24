@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { findBySlug, formatPaise, formatServiceDate, isoDow, priceRangeLabel, WEEKDAYS } from '@tiffin/core';
+import { findBySlug, formatPaise, formatServiceDate, isoDow, ownCampaign, priceRangeLabel, WEEKDAYS } from '@tiffin/core';
 import { createClient } from '@/lib/supabase/server';
 import { getFlags, requireFlag } from '@/lib/flags';
-import { photoUrl, ratingLabel, type KitchenProfile } from '@/lib/public';
+import { firstParam, photoUrl, ratingLabel, type KitchenProfile } from '@/lib/public';
 import { CITY, CITY_PATH, SITE_NAME, SITE_URL, absoluteUrl, areaPath, getOverview, pageMeta } from '@/lib/site';
 import { DIET_LABEL } from '@/components/ui';
 import { JsonLd } from '@/components/json-ld';
@@ -98,14 +98,18 @@ function kitchenJsonLd(k: KitchenProfile, areaUrl: string | null) {
 }
 
 // Public kitchen page (active kitchens only).
-export default async function KitchenPage({ params }: PageProps<'/k/[slug]'>) {
+export default async function KitchenPage({ params, searchParams }: PageProps<'/k/[slug]'>) {
   await requireFlag('marketplace'); // Phase 2/3 (D-180)
   const { slug } = await params;
   const k = await getProfile(slug);
   if (!k) notFound();
   const offDays = WEEKDAYS.filter((d) => (k.weekly_off ?? []).includes(d.iso)).map((d) => d.long);
   const menu = k.menu.filter((m) => m.dishes?.length && !(k.weekly_off ?? []).includes(isoDow(m.date)));
-  const cta = `/find?kitchen=${encodeURIComponent(k.slug)}${k.area ? `&area=${encodeURIComponent(k.area)}` : ''}`;
+  // The owner's own share link and poster (`?via=own`, G2) tag the lead `own-<slug>`, so a customer the
+  // kitchen brought itself can be told apart from the platform's own channels (D-190).
+  const own = firstParam((await searchParams).via) === 'own';
+  const cta = `/find?kitchen=${encodeURIComponent(k.slug)}${k.area ? `&area=${encodeURIComponent(k.area)}` : ''}`
+    + (own ? `&c=${encodeURIComponent(ownCampaign(k.slug))}` : '');
   // The kitchen's area, when it is one of the city's area pages (internal link and breadcrumb).
   const area = k.area ? findBySlug((await getOverview())?.areas ?? [], k.area) : undefined;
   const areaHref = area && area.kitchens > 0 ? areaPath(area.name) : null;

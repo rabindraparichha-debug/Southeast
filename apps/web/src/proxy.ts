@@ -8,7 +8,7 @@ import { CITY_PATH } from '@/lib/site-paths';
 // Wave 3: vendor terms and the data processing agreement (/legal/*), readable before signing up.
 // G1 (D-189): the SEO pages (/tiffin-service/*), the sitemap and robots.txt.
 const PUBLIC_PATHS = ['/login', '/c', '/find', '/k', '/kitchens', '/vendors', '/privacy', '/terms', '/legal', '/tiffin-service',
-  '/sitemap.xml', '/robots.txt'];
+  '/sitemap.xml', '/robots.txt', '/p', '/poster'];
 
 // Refreshes the Supabase session cookie on every request and sends signed-out
 // users to /login. Authorization itself is enforced by RLS, not here.

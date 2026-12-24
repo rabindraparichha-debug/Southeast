@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [
         '/c$', '/c/', '/find/confirm', '/k/*/join', '/login', '/onboarding', '/admin', '/print',
+        // Poster short links and printable posters (G2): redirects and print sheets, not pages.
+        '/p/', '/poster',
         '/customers', '/delivery', '/desk', '/inbox', '/insights', '/inventory', '/menu', '/money', '/plans', '/reports',
         '/requests', '/settings', '/sheet', '/team', '/rider', '/stock-entry',
       ],

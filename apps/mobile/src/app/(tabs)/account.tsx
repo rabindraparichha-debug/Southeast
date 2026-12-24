@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useAuth, useKitchen } from '@/lib/session';
+import { isLead } from '@/lib/roles';
+import { MenuRow } from '@/components/platform-ui';
 import { Button, Card, Chip, ErrorText, Label, Muted, Screen } from '@/components/ui';
 import { colors, space } from '@/components/theme';
 import { useRider } from '@/lib/rider-store';
@@ -10,7 +13,7 @@ import { SupportLink } from '@/components/support-link';
 import { t } from '@/i18n';
 
 export default function Account() {
-  const { memberships, selectKitchen, signOut, session } = useAuth();
+  const { memberships, selectKitchen, signOut, session, isAdmin } = useAuth();
   const kitchen = useKitchen();
   const { queue, attention } = useRider();
   const [blocked, setBlocked] = useState(false);
@@ -39,6 +42,13 @@ export default function Account() {
               <Chip key={m.kitchenId} label={m.kitchenName} selected={m.kitchenId === kitchen.kitchenId} onPress={() => selectKitchen(m.kitchenId)} />
             ))}
           </View>
+        </Card>
+      )}
+      {/* G2: kitchen marketing (owners and managers) and the platform team's sales screens (admins). */}
+      {(isLead(kitchen.role) || isAdmin) && (
+        <Card>
+          {isLead(kitchen.role) && <MenuRow title={t('share.title')} hint={t('share.cardHint')} onPress={() => router.push('/share')} />}
+          {isAdmin && <MenuRow title={t('platform.title')} hint={t('platform.cardHint')} onPress={() => router.push('/platform')} />}
         </Card>
       )}
       <LanguagePicker />

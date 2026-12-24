@@ -87,13 +87,17 @@ Perplexity, which quote directories, Reddit and local news):
 - One profile for the platform (service-area business, Bhubaneswar).
 - Help every kitchen create and verify its own profile; only the owner can verify it. Its website
   link points at the kitchen's page on our site.
-- Ask happy customers for a Google review in the month-2 message.
+- Ask happy customers for a Google review in the month-2 message. Built in G2: owners save their
+  Google review link (Share your kitchen), then "Ask for a Google review" on a customer's page
+  opens their own WhatsApp with the link.
 
 ### C. WhatsApp: the cheapest offline-to-online path
 
 - **QR posters** with "Hi TIFFIN <code>" for hostels, PGs, office canteens and hospital help desks.
   The code tells us which poster worked. Codes starting `web-`, `ig-`, `gads-` and `jd-` set the
-  lead source; anything else counts as WhatsApp. G2 adds a QR and poster maker to the app.
+  lead source; anything else counts as WhatsApp. Built in G2: the app's Platform team → Posters
+  makes the QR and a printable A4 poster; the QR's short link `/p/<code>` goes to WhatsApp, or to
+  the website form while WhatsApp is off (D-193).
 - **Referrals:** both sides get a free meal (built, `extras` flag).
 - **Kitchens' own status updates** with their page link.
 
@@ -151,7 +155,7 @@ Starting targets for the first 90 days (assumptions to adjust): 10 live kitchens
 | Tiffin OS (vendor) | Kitchen owners, managers, staff | Live on TestFlight; rider mode inside it |
 | Rider app | Delivery riders | **G3**: a separate store app built from the same code, rider screens only |
 | Customer app | Customers | **G4**: find a kitchen, start a trial, skip and pause, pay, balance, reviews, referrals |
-| Sales and marketing on mobile | The platform team (and owners for their own marketing) | **G2**: lead console, funnel, vendor applications, campaign QR codes in the vendor app |
+| Sales and marketing on mobile | The platform team (and owners for their own marketing) | **G2, built**: lead console, funnel, vendor applications, campaign QR codes and posters in the vendor app; owners' Share screen and review requests |
 
 Customers keep the website and WhatsApp too: most will never install an app, so the app is for
 regulars, not for first contact.

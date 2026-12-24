@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { handleLeadMessage, handleVendorMessage, nextStep, parseEntry, type Lead, type LeadDeps, type VendorState } from '../../supabase/functions/_shared/lead-bot.ts';
 import { parseGenericLead, parseGoogleAdsLead, parseJustdialLead, safeEqual } from '../../supabase/functions/_shared/leads.ts';
 import type { Out } from '../../supabase/functions/_shared/whatsapp.ts';
+import { campaignCode, hiTiffinText } from '../../packages/core/src/marketing.ts';
 
 const AREAS: Record<string, [number, number]> = { patia: [20.3553, 85.8197], infocity: [20.348, 85.81] };
 const KITCHENS = [
@@ -132,6 +133,15 @@ describe('lead bot: a new customer on WhatsApp', () => {
     // The SEO pages' WhatsApp button (G1): one code per page, the same as the form link's campaign.
     expect(parseEntry('Hi TIFFIN web-seo-nandankanan-road')).toEqual({ vendor: false, campaign: 'web-seo-nandankanan-road', source: 'website' });
     expect(parseEntry('I need tiffin near KIIT')).toEqual({ vendor: false, campaign: null, source: 'whatsapp' });
+    // G2 posters: every code the QR maker accepts comes back unchanged, as a customer lead.
+    for (const typed of ['KIIT Hostel 3', 'ig-Dec offer!', 'a'.repeat(60), `${'b'.repeat(39)}-xyz`, 'vendors', 'nearby', '12', 'web-seo-city']) {
+      const code = campaignCode(typed)!;
+      expect(parseEntry(hiTiffinText(code))).toMatchObject({ vendor: false, campaign: code });
+    }
+    expect(parseEntry(hiTiffinText('kiit-hostel-3'))).toMatchObject({ source: 'whatsapp' });
+    // ... and the ones it refuses would be misread.
+    expect(parseEntry('Hi TIFFIN vendor-fair')).toMatchObject({ vendor: true });
+    expect(parseEntry('Hi TIFFIN near')).toMatchObject({ campaign: null });
     expect(parseEntry('Hi VENDOR ig-vendors')).toEqual({ vendor: true, campaign: 'ig-vendors', source: 'instagram' });
     expect(parseEntry('I am a mess owner')).toMatchObject({ vendor: true });
   });

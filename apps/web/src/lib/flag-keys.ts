@@ -3,7 +3,8 @@
 //   customer_whatsapp  inbox, WhatsApp card on a customer, care settings (with customer_portal)
 //   customer_portal    /c/[token] customer page, "share page link"
 //   online_payments    payment links (owner, customer page), Razorpay payout checklist item, commission
-//   marketplace        /find, /kitchens, /k/[slug], public listing settings, leads and reviews (admin)
+//   marketplace        /find, /kitchens, /k/[slug], /poster/k/[slug], public listing settings, leads and reviews (admin)
+//   (with customer_whatsapp) /p/[code] poster links: WhatsApp first, else the /find form, else "starting soon" (G2)
 //   growth             /vendors sign-up, vendor applications and funnel (admin)
 //   extras             insights, festival specials, complaint scores, referrals
 //   kitchen_switching  customer-page kitchen switching (D-106)

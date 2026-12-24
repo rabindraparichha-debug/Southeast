@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { SLOT_LABEL, addDays, formatPhone, formatServiceDate, istDate } from '@tiffin/core';
+import { SLOT_LABEL, addDays, formatPhone, formatServiceDate, istDate, whatsappLink } from '@tiffin/core';
 import type { ChangeResult, ChangeType, MealSlot, View as DbView } from '@tiffin/db';
 import { supabase } from '@/lib/supabase';
 import { useKitchen } from '@/lib/session';
@@ -38,6 +38,7 @@ export default function CustomerDetail() {
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Stale | null>(null); // e.g. opened offline from the saved list
+  const [reviewUrl, setReviewUrl] = useState<string | null>(null); // the kitchen's Google review link (G2)
   const today = istDate();
 
   const load = useCallback(async () => {
@@ -51,6 +52,10 @@ export default function CustomerDetail() {
     ]);
     setC(cust.data);
     setFailed(failedLoad(cust.error));
+    if (isOwner) {
+      const { data: k } = await supabase.from('kitchens').select('google_review_url').eq('id', kitchen.kitchenId).maybeSingle();
+      setReviewUrl(k?.google_review_url ?? null);
+    }
     setMeals((orders.data ?? []) as Meal[]);
     setSubs((s.data ?? []) as Sub[]);
     // D-118: other customers on the same phone (siblings, a family phone). Full numbers: owner and manager.
@@ -111,6 +116,13 @@ export default function CustomerDetail() {
           </View>
         )}
         {canCall && <Button title={`📞 ${t('customer.call')}`} onPress={() => Linking.openURL(`tel:${c.phone}`)} variant="secondary" />}
+        {/* G2: from the owner's own WhatsApp (nothing is sent by the platform, so it works in Phase 1). */}
+        {canCall && reviewUrl && (
+          <Button title={`⭐ ${t('customer.askReview')}`} variant="secondary" onPress={() => {
+            const url = whatsappLink(c.phone, t('customer.reviewMessage', { name: c.name ?? '', kitchen: kitchen.kitchenName, link: reviewUrl }));
+            if (url) void Linking.openURL(url);
+          }} />
+        )}
       </Card>
       {/* Status badges, upcoming holds with Undo, cancel and reactivate (reloads with the meals below). */}
       {isOwner && <SubscriptionsCard customerId={id} kitchenId={kitchen.kitchenId} version={meals} onChanged={load} />}

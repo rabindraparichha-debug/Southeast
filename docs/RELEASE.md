@@ -157,7 +157,8 @@ on 2026-10-30.
    ```
 
    Without the first two the app installs but cannot log in. `EXPO_PUBLIC_WEB_URL` shows the privacy
-   policy and terms links Apple requires inside the app.
+   policy and terms links Apple requires inside the app, and turns on Share your kitchen and the
+   platform team's posters (G2).
 9. **GitHub → Settings → Secrets and variables → Actions → Repository secrets:**
 
    | Secret | Value |

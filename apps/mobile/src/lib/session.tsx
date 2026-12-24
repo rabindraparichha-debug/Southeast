@@ -15,6 +15,10 @@ type AuthState = {
   session: Session | null;
   memberships: Membership[];
   kitchen: Membership | null;
+  /** Platform team (platform_admins): the sales screens (G2). Only shows screens; every admin RPC checks again. */
+  isAdmin: boolean;
+  /** False between a sign-in and its kitchens being known (the app stays on the login screen). */
+  membershipsReady: boolean;
   selectKitchen: (kitchenId: string) => Promise<void>;
   reload: () => Promise<void>;
   /** Logs out, unless rider actions are still on this phone (then false: nothing is wiped). */
@@ -23,7 +27,16 @@ type AuthState = {
 
 const KITCHEN_KEY = 'tiffin.kitchenId';
 const MEMBERSHIPS_KEY = 'tiffin.memberships'; // so riders can open the app without network
+const ADMIN_KEY = 'tiffin.isAdmin';
 const AuthContext = createContext<AuthState | null>(null);
+
+async function cachedAdmin(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(ADMIN_KEY)) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 async function cachedMemberships(): Promise<Membership[] | null> {
   try {
@@ -38,6 +51,8 @@ async function cachedMemberships(): Promise<Membership[] | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null); // whose kitchens are loaded
   const [kitchenId, setKitchenId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   // Memberships shown from the phone's cache because the server could not be asked: ask again
@@ -48,28 +63,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!s) {
       fromCache.current = false;
       setMemberships([]);
+      setIsAdmin(false);
+      setLoadedFor(null);
       return;
     }
     const fallBackToCache = async () => {
-      const cached = await cachedMemberships();
+      const [cached, admin] = await Promise.all([cachedMemberships(), cachedAdmin()]);
       if (cached) setMemberships(cached);
+      setIsAdmin(admin);
       fromCache.current = true;
     };
-    // Without a live login the requests below would go out anonymously and see no memberships,
-    // which would send a rider with unsynced deliveries to "Set up your kitchen".
-    const { data: live } = await supabase.auth.getSession();
-    if (!live.session) return fallBackToCache();
-    // Staff/riders invited before their first login join their kitchen now.
-    await supabase.rpc('claim_invites');
-    const { data, error } = await supabase.from('members').select('role, kitchen:kitchens(id, name)').eq('user_id', s.user.id);
-    if (error) return fallBackToCache();
-    const list = (data ?? [])
-      .filter((m) => m.kitchen)
-      .map((m) => ({ kitchenId: m.kitchen!.id, kitchenName: m.kitchen!.name, role: m.role }))
-      .sort((a, b) => a.kitchenName.localeCompare(b.kitchenName));
-    fromCache.current = false;
-    setMemberships(list);
-    await AsyncStorage.setItem(MEMBERSHIPS_KEY, JSON.stringify(list));
+    const fetchLive = async () => {
+      // Without a live login the requests below would go out anonymously and see no memberships,
+      // which would send a rider with unsynced deliveries to "Set up your kitchen".
+      const { data: live } = await supabase.auth.getSession();
+      if (!live.session) return fallBackToCache();
+      // Staff/riders invited before their first login join their kitchen now.
+      await supabase.rpc('claim_invites');
+      const [{ data, error }, admin] = await Promise.all([
+        supabase.from('members').select('role, kitchen:kitchens(id, name)').eq('user_id', s.user.id),
+        // RLS shows a user only their own platform_admins row (same check as the web's getSession).
+        supabase.from('platform_admins').select('user_id').eq('user_id', s.user.id).maybeSingle(),
+      ]);
+      if (error || admin.error) return fallBackToCache();
+      const list = (data ?? [])
+        .filter((m) => m.kitchen)
+        .map((m) => ({ kitchenId: m.kitchen!.id, kitchenName: m.kitchen!.name, role: m.role }))
+        .sort((a, b) => a.kitchenName.localeCompare(b.kitchenName));
+      fromCache.current = false;
+      setMemberships(list);
+      setIsAdmin(Boolean(admin.data));
+      await AsyncStorage.multiSet([[MEMBERSHIPS_KEY, JSON.stringify(list)], [ADMIN_KEY, String(Boolean(admin.data))]]);
+    };
+    try {
+      await fetchLive();
+    } finally {
+      // Even if loading failed: the cache (or nothing) is what this sign-in gets, never a stuck login.
+      setLoadedFor(s.user.id);
+    }
   }, []);
 
   useEffect(() => {
@@ -103,6 +134,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cached?.length) {
         // Open at once with the saved kitchens; the server's answer replaces them in the background.
         setMemberships(cached);
+        setIsAdmin(await cachedAdmin());
+        setLoadedFor(s!.user.id);
         fromCache.current = true;
         if (alive) setReady(true);
         void loadMemberships(s);
@@ -124,6 +157,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       memberships,
       kitchen,
+      isAdmin,
+      membershipsReady: !session || loadedFor === session.user.id,
       selectKitchen: async (id) => {
         setKitchenId(id);
         await AsyncStorage.setItem(KITCHEN_KEY, id);
@@ -144,13 +179,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Only once nothing is left to send: this phone stops getting the member's alerts (wave 3).
         await unregisterPush();
         await supabase.auth.signOut();
-        await AsyncStorage.multiRemove([KITCHEN_KEY, MEMBERSHIPS_KEY]);
+        await AsyncStorage.multiRemove([KITCHEN_KEY, MEMBERSHIPS_KEY, ADMIN_KEY]);
         await resetRider();
         await clearScreenCache(); // the offline copies of Today, customers and packing lists
         return true;
       },
     };
-  }, [ready, session, memberships, kitchenId, loadMemberships]);
+  }, [ready, session, memberships, isAdmin, loadedFor, kitchenId, loadMemberships]);
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

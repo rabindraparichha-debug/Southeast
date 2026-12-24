@@ -92,9 +92,12 @@ export default function Login() {
     setBusy(true);
     // WhatsApp and SMS codes are both verified as type 'sms'.
     const { error } = await supabase.auth.verifyOtp({ phone, token: otp.trim(), type: 'sms' });
-    setBusy(false);
-    // On success the auth listener updates the session and the root layout navigates.
-    if (error) setError(loginError(error));
+    // On success the auth listener updates the session and the root layout navigates once the
+    // kitchens are loaded: the button stays busy until this screen goes away.
+    if (error) {
+      setBusy(false);
+      setError(loginError(error));
+    }
   }
 
   // Channel-neutral: no "instead" button (the hook already falls back and moves a resend on by itself).

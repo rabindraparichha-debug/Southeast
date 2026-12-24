@@ -275,6 +275,16 @@ pnpm --filter @tiffin/mobile typecheck && pnpm --filter @tiffin/mobile lint
 - A new public page: add it to `PUBLIC_PATHS` (`src/proxy.ts`), give it `pageMeta()` (canonical link), and list it in `app/sitemap.ts` if it should be indexed. Thin pages (an area without kitchens, the price guide with fewer than 3 kitchens) are `noindex` and left out of the sitemap. Private routes go in `app/robots.ts`.
 - Structured data goes through `JsonLd` (`jsonLdText` escapes `<`). Ratings only when there are reviews; no street address or map position for a kitchen.
 
+**Sales and marketing on mobile (G2, D-193)**
+- The mobile platform screens (`apps/mobile/src/app/platform/*`) call the web admin's RPCs.
+  - Never add an admin path that skips `private.require_admin()`.
+  - What a phase shows follows the web menu (`showLeads` / `showVendors` / `showPosters` in `lib/platform.ts`).
+- Mobile routing: every `Stack.Protected` group has `redirectTo={home}` (`app/_layout.tsx`). Put a new screen in a group; the login screen stays until `membershipsReady`.
+- Campaign codes come only from `campaignCode` (`@tiffin/core`), kept equal to the bot's `parseEntry` (parity test in `tests/integration/lead-bot.test.ts`).
+- A poster's QR holds `/p/<code>`, which `posterTarget` resolves at scan time. `/p` and `/poster` are public paths, noindex and disallowed in robots.txt; the kitchen poster needs `marketplace`.
+- `kitchens.google_review_url` is owner-only (column grant plus `kitchens_update`). The same rule is in `googleReviewUrl` and the table's check. Review requests go from the owner's own WhatsApp (wa.me), never through the outbox.
+- Share and posters need `EXPO_PUBLIC_WEB_URL` (also in the EAS env).
+
 **Migrations and data**
 - Migrations are named `supabase/migrations/YYYYMMDDHHMMSS_name.sql`. Never edit an applied migration once it has been pushed to a shared environment; add a new one.
 - Seed data lives only in `supabase/seed.sql` (local).

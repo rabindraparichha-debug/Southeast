@@ -1226,6 +1226,7 @@ The plan, the competitor research and its sources are in `docs/GROWTH.md`; the m
 ### D-190 A kitchen's own link brings the kitchen's own customer (open; settle before any commission)
 - Today a kitchen page's "Start a trial" goes to `/find?kitchen=<slug>`, which makes a platform lead, so a customer who found the kitchen through the kitchen's own Instagram, Google profile or WhatsApp status becomes `platform_sourced`. Commission is 0 (P6), so nothing is charged yet, but once a rate is set kitchens would pay for their own customers and stop sharing their pages.
 - **Recommended:** a per-kitchen "own link" (`/k/<slug>?via=own`, shown on the owner's Share screen) that starts the kitchen's own customer the way the referral join does (`source 'web'`, never platform-sourced, D-147), and the platform's own channels (SEO pages, ads, posters) keep going through `/find`. Not built in G1. **Your call** before any commission rate is switched on.
+- **Since G2 (D-193):** the own link exists and only tags what it brings: its "Start a trial" carries campaign `own-<slug>`, so the funnel shows how many leads each kitchen brought itself. The lead still goes through `/find` and becomes platform-sourced; once decided, the rule can treat `own-` leads differently without changing any printed QR code.
 
 ### D-191 Customer app: scope and login (G4, proposed)
 - A separate store app for customers ("Tiffin Bhubaneswar"): find a kitchen and start a trial, today's meal, skip and pause before the cutoff, pay, balance and statements, reviews and referrals. The website and WhatsApp stay the way most customers come in; the app is for regulars.
@@ -1236,3 +1237,32 @@ The plan, the competitor research and its sources are in `docs/GROWTH.md`; the m
 - Built from `apps/mobile` with a build-time `APP_VARIANT=rider`: own name, icon, bundle id / package (`…rider`), and its own EAS update channel and runtime version, so an over-the-air update for one app never reaches the other. It shows only login and rider mode (`rider_today`, the offline queue, photos, cash), the same RPCs and tests as today.
 - The vendor app keeps rider mode for owners who deliver themselves (D-167). Riders who are also staff use the vendor app.
 - **Your call:** confirm the split; it needs a second App Store / Play listing (a new bundle id, so a new TestFlight app).
+
+### D-193 Sales and marketing on mobile (G2, 2026-12-24)
+- **Platform screens inside the vendor app** (not another app). Platform admins (their own `platform_admins` row, read under RLS as the web does) get "Platform team":
+  - the lead console, with the web's filters;
+  - a lead page: show the number (logged), call or WhatsApp, re-run matching, place with a listed kitchen nearby, waitlist, reopen, mark lost with a reason, timeline;
+  - a lead from a call or walk-in;
+  - the funnel and demand gaps (7, 30 or 90 days, IST);
+  - vendor applications: show the number (logged), approve or withdraw (admin log, reason needed to withdraw), mark contacted, reject, notes;
+  - posters.
+  These are the web admin's RPCs, and every one checks `private.require_admin()`. The app only hides what a phase doesn't use, with the web menu's rules. An admin without a kitchen starts on the platform home ("Set up a kitchen" is still there); one with a kitchen opens it from Account.
+- **Posters decide at scan time.** The QR holds `<site>/p/<code>`. That address:
+  - opens WhatsApp `Hi TIFFIN <code>` when `customer_whatsapp` is on and the number is set;
+  - else opens the form (`/find?src=…&c=<code>`) while `marketplace` is on;
+  - else shows a "starting soon" page.
+  So a printed poster keeps working as phases switch on. Codes follow the bot (`campaignCode` in `@tiffin/core`, held to `parseEntry` by `tests/integration/lead-bot.test.ts`):
+  - `ig-`/`fb-` Instagram, `gads-` Google Ads, `web-` website, `ref-` referral, `jd-` Justdial on WhatsApp;
+  - anything else is WhatsApp, or "other" on the form;
+  - codes containing the word "vendor" are refused (the bot treats them as vendor sign-ups).
+- **Printing is a web page:** `/poster/hi/<code>` and `/poster/k/<slug>` (one A4 page, "Print or save as PDF"). They are public but noindex and disallowed in robots.txt. The app opens them in the browser, so it needs no print module and no new store build. The app draws QR codes with plain views; `qrcode` is JavaScript only.
+- **Share your kitchen (owners and managers):** shown only when `marketplace` is on, the kitchen is listed (`status = 'active'`) and `EXPO_PUBLIC_WEB_URL` is set. It holds:
+  - a QR code and share button for `/k/<slug>?via=own`;
+  - the kitchen poster (from ₹ per meal, trial, FSSAI number).
+  The own link only tags the lead (D-190).
+- **Google reviews:** `kitchens.google_review_url`.
+  - Set by the owner only (column grant plus the `kitchens_update` policy).
+  - Must be https on Google's own hosts, at most 320 characters; changes are audited.
+  - "Ask for a Google review" on a customer's page (owner or manager, the roles that see full numbers) opens the owner's own WhatsApp with a thank-you and the link.
+  - Nothing goes through the platform number, so it works in Phase 1. Reviews are never rewarded (Google's rules).
+- **Sign-in routing:** the app stays on the login screen until the account's kitchens and admin role are loaded. Each protected group of screens says where it sends people (`redirectTo`), because Expo Router's own fallback takes routes in file-name order, which sent an admin without a kitchen to "Set up your kitchen".

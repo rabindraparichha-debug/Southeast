@@ -2176,6 +2176,7 @@ export type Database = {
           description: string | null;
           fssai_no: string | null;
           geo_point: unknown;
+          google_review_url: string | null;
           id: string;
           lat: number | null;
           lng: number | null;
@@ -2211,6 +2212,7 @@ export type Database = {
           description?: string | null;
           fssai_no?: string | null;
           geo_point?: never;
+          google_review_url?: string | null;
           id?: string;
           lat?: number | null;
           lng?: number | null;
@@ -2245,6 +2247,7 @@ export type Database = {
           description?: string | null;
           fssai_no?: string | null;
           geo_point?: never;
+          google_review_url?: string | null;
           id?: string;
           lat?: number | null;
           lng?: number | null;
@@ -5210,6 +5213,7 @@ export type Database = {
           description: string | null;
           fssai_no: string | null;
           geo_point: unknown;
+          google_review_url: string | null;
           id: string;
           lat: number | null;
           lng: number | null;
