@@ -13,14 +13,33 @@ How to run the platform day to day: deploying, scheduled jobs, engine health and
 
 **Demo / pilot project (free plan):** `tiffin-os`, ref `kefxmetmsfxlsvxqvscy`, region `ap-south-1`,
 URL `https://kefxmetmsfxlsvxqvscy.supabase.co` (created 2026-11-19, in the same Supabase organization
-as the unrelated campaign-os project, which it never touches). All migrations are applied and recorded
-in `supabase_migrations.schema_migrations`, so `scripts/deploy.sh` treats them as done. Vault has
-`phone_encryption_key`, `phone_hash_key` (copy both to the password manager from Dashboard → Vault),
-`functions_base_url` and `service_role_key`; `public_web_url` waits for a hosted web app. Phone login is
-on with two test numbers (OTP `123456`, valid until 2027-01-31): 90000 00001 owns "Demo Tiffin Kitchen"
-(5 sample customers, numbers 90000 002xx) and 90000 00003 is invited as its rider. No SMS provider and
-no Edge Functions yet. Before real vendors use it: add Twilio in the dashboard, give the test numbers
-random codes or remove them (D-114, docs/LOGIN.md), and move to the Pro plan.
+as the unrelated campaign-os project, which it never touches).
+- **Database:** every migration is applied and recorded in `supabase_migrations.schema_migrations`, so
+  `scripts/deploy.sh` treats them as done. A cloud session cannot reach the database directly, so they
+  went through the Management API's SQL endpoint, each file in one transaction with its row (69 on
+  2026-11-19; the G1, G2 and D-190 migrations on 2026-12-24, approved by the owner).
+- **Vault:** `phone_encryption_key`, `phone_hash_key` (copy both to the password manager from
+  Dashboard → Vault), `functions_base_url` and `service_role_key`. `public_web_url` waits for a hosted
+  web app; until then links in messages point at `http://localhost:3000`.
+- **Logins** (test codes, valid until 2027-01-31; no SMS provider): 90000 00001 owns "Demo Tiffin
+  Kitchen" (OTP `123456`; 5 sample customers, numbers 90000 002xx), 90000 00003 is its invited rider
+  (`123456`), and 90000 00099 is the demo platform admin, with its own random code that the owner has and
+  this repository does not.
+- **Marketplace (2026-12-24):** `marketplace`, `customer_whatsapp`, `growth` and `online_payments` are
+  on. Three demo kitchens are verified, listed and take platform and own-link leads: Demo Tiffin Kitchen
+  (Patia, 3 km), Demo Odia Rasoi (KIIT Square, 4 km) and Demo Home Kitchen (Chandrasekharpur, 3.5 km),
+  with placeholder FSSAI numbers `00000000000001` to `…03`, plans and a week of menus. The owners of the
+  last two (90000 00011, 00021) have no login. A test lead (90000 00190, campaign `demo-test`) matched
+  all three and confirmed Demo Tiffin Kitchen, which now has the customer "Test Lead (demo)".
+- **Not yet:** no Edge Functions (deploy them with `scripts/deploy.sh` once `public_web_url` is set;
+  public forms also need `TURNSTILE_SECRET_KEY`), no WhatsApp or Razorpay keys, no hosted web app.
+- **Before real vendors or customers use it:** the `123456` codes are in this repository, which is
+  public, so anyone can log in as the demo owner or rider: give them random codes or remove them (D-114,
+  docs/LOGIN.md), and add Twilio in the dashboard. Take the demo kitchens off the marketplace before the
+  website goes public. The demo phone numbers are made up and may belong to real people: before
+  connecting WhatsApp, remove the demo customers and the test lead, and move the demo logins to phones
+  you own (owner alerts go to members whatever the flags say). Move to the Pro plan.
+
 The `preview` and `production` build profiles in `apps/mobile/eas.json` carry this project's URL and
 public anon key (public by design: they ship inside every app, and RLS guards the data), so store builds
 no longer depend on EAS environment variables. Change them there when the app moves to another project.
