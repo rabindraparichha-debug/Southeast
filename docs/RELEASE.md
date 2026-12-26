@@ -179,6 +179,14 @@ once the workflow is on the default branch). The workflow builds on EAS (20–40
 free queue) and uploads to App Store Connect with the API key. Apple then processes the build (usually
 minutes to half an hour, no guarantee).
 
+**From a Claude cloud session** (no Mac, no GitHub secrets): save an Expo access token as the
+environment's network secret for `api.expo.dev`, then in `apps/mobile` run
+`EXPO_TOKEN=proxy-injected NODE_USE_ENV_PROXY=1 npx eas-cli build -p ios --profile production --non-interactive --auto-submit --no-wait`
+(the proxy puts the real token in each request). This works without prompts because EAS already holds
+the signing certificate and profile (valid until 2027-11-06) and the App Store Connect API key for
+uploads (`[Expo] EAS Submit …`), and the submit profile in `eas.json` carries the app's `ascAppId`
+(6831429476, App Store Connect → App Information → Apple ID; not a secret).
+
 **Check it opens first (no Apple account needed):** push a branch named `ios-sim/<anything>`. The
 "iOS simulator smoke test" workflow builds a Release app for the simulator, opens it for 25 seconds and
 keeps the crash report, device log and a screenshot as an artifact (about 30 minutes on a macOS runner).
