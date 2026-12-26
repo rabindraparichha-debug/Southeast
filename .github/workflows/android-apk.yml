@@ -1,0 +1,81 @@
+# Builds a signed Android APK (apps/mobile/scripts/build-apk.sh) and attaches it to the run.
+# Secrets (Settings → Secrets and variables → Actions), all optional for a test APK:
+#   ANDROID_KEYSTORE_BASE64   base64 of your upload keystore. Required for tag and store builds (they
+#                             fail without it). Branch test builds without it use a throwaway key, so
+#                             phones must uninstall before installing the next build.
+#   ANDROID_KEY_PASSWORD      its password
+#   ANDROID_KEY_ALIAS         its alias (default tiffin-upload)
+#   EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY   backend baked into the APK
+name: Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "test (server can be changed on the login screen) or store"
+        default: test
+        type: choice
+        options: [test, store]
+  push:
+    tags: ['mobile-v*', 'apk-v*']   # apk-v* builds only the Android APK
+    branches: ['apk/**']            # or push any branch named apk/<something>
+permissions:
+  contents: write   # to attach the APK to a pre-release (direct download on a phone)
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          VARIANT: ${{ inputs.variant || 'test' }}
+        run: |
+          mkdir -p ~/.tiffin
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.tiffin/upload.keystore
+          elif [[ "$GITHUB_REF_TYPE" == "tag" || "$VARIANT" == "store" ]]; then
+            # A throwaway key means phones must uninstall before the next build, which wipes unsynced rider actions.
+            echo "::error::Release builds (tags, store variant) must be signed with the upload keystore: set the ANDROID_KEYSTORE_BASE64 secret"
+            exit 1
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret; signing this test build with a throwaway key"
+          fi
+      - name: Backend
+        env:
+          URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          if [[ -n "$URL" ]]; then printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\n' "$URL" "$KEY" > apps/mobile/.env.local; fi
+      - name: Build
+        env:
+          APP_VARIANT: ${{ inputs.variant || 'test' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'tiffin-upload' }}
+        run: apps/mobile/scripts/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiffin-os-apk
+          path: apps/mobile/dist/*.apk
+          retention-days: 30
+      - name: Pre-release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: apk-build-${{ github.run_number }}
+        run: |
+          gh release create "$TAG" apps/mobile/dist/*.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Tiffin OS test APK (build ${{ github.run_number }})" \
+            --notes "Test build from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Install on Android: open this page on the phone, tap the .apk, allow installing from this source. Test builds let you choose the server on the login screen."
